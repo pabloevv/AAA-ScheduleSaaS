@@ -1,0 +1,275 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum EstadoCita {
+  PENDIENTE
+  CONFIRMADA
+  COMPLETADA
+  CANCELADA
+}
+
+enum ActorCancelacion {
+  CLIENTE
+  EMPLEADO
+  ADMINISTRADOR
+}
+
+enum RolCuenta {
+  PROPIETARIO
+  ADMINISTRADOR
+  EMPLEADO
+}
+
+model Tenant {
+  id                      String   @id @default(cuid())
+  slug                    String   @unique
+  nombre                  String
+  tipoNegocio             String   @map("tipo_negocio")
+  zonaHoraria             String   @default("America/Costa_Rica") @map("zona_horaria")
+  moneda                  String   @default("CRC")
+  colorMarca              String   @map("color_marca")
+  colorSecundario         String?  @map("color_secundario")
+  colorFondo              String?  @map("color_fondo")
+  logoUrl                 String?  @map("logo_url")
+  iconoMarca              String?  @map("icono_marca")
+  colorFondoLogo          String?  @map("color_fondo_logo")
+  fondoLogoTransparente   Boolean  @default(false) @map("fondo_logo_transparente")
+  fondoReservasUrl        String?  @map("fondo_reservas_url")
+  intensidadFondo         Int      @default(55) @map("intensidad_fondo")
+  posicionFondo           String   @default("centro") @map("posicion_fondo")
+  lemaPrincipal           String?  @map("lema_principal")
+  lemaDestacado           String?  @map("lema_destacado")
+  descripcionPublica      String?  @map("descripcion_publica")
+  direccion               String?
+  telefono                String?
+  politicaCancelacionHoras Int      @default(4) @map("politica_cancelacion_horas")
+  maxCancelacionesMes     Int      @default(3) @map("max_cancelaciones_mes")
+  diasBloqueo             Int      @default(14) @map("dias_bloqueo")
+  creadoEn                DateTime @default(now()) @map("creado_en")
+  actualizadoEn           DateTime @updatedAt @map("actualizado_en")
+
+  servicios      Servicio[]
+  empleados      Empleado[]
+  clientes       Cliente[]
+  citas          Cita[]
+  horarios       HorarioLaboral[]
+  pausas         PausaLaboral[]
+  ausencias      Ausencia[]
+  cancelaciones  Cancelacion[]
+  calificaciones Calificacion[]
+  cuentas        CuentaUsuario[]
+
+  @@map("tenants")
+}
+
+model Servicio {
+  id              String   @id @default(cuid())
+  tenantId        String   @map("tenant_id")
+  nombre          String
+  descripcion     String
+  duracionMinutos Int      @map("duracion_minutos")
+  precioCentavos  Int      @map("precio_centavos")
+  color           String
+  activo          Boolean  @default(true)
+  creadoEn        DateTime @default(now()) @map("creado_en")
+
+  tenant     Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  habilidades HabilidadEmpleado[]
+  citas      Cita[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, nombre])
+  @@index([tenantId, activo])
+  @@map("servicios")
+}
+
+model Empleado {
+  id        String   @id @default(cuid())
+  tenantId  String   @map("tenant_id")
+  nombre    String
+  cargo     String
+  color     String
+  activo    Boolean  @default(true)
+  creadoEn  DateTime @default(now()) @map("creado_en")
+
+  tenant        Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  habilidades   HabilidadEmpleado[]
+  horarios      HorarioLaboral[]
+  pausas        PausaLaboral[]
+  ausencias     Ausencia[]
+  citas         Cita[]
+  calificaciones Calificacion[]
+  cuenta         CuentaUsuario?
+
+  @@unique([tenantId, id])
+  @@index([tenantId, activo])
+  @@map("empleados")
+}
+
+model CuentaUsuario {
+  id           String     @id @default(cuid())
+  tenantId     String     @map("tenant_id")
+  empleadoId   String?    @map("empleado_id")
+  nombre       String
+  correo       String
+  claveHash    String     @map("clave_hash")
+  rol          RolCuenta
+  activa       Boolean    @default(true)
+  ultimoAcceso DateTime?  @map("ultimo_acceso")
+  creadaEn     DateTime   @default(now()) @map("creada_en")
+  actualizadaEn DateTime  @updatedAt @map("actualizada_en")
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  empleado Empleado? @relation(fields: [tenantId, empleadoId], references: [tenantId, id], onDelete: Cascade)
+
+  @@unique([tenantId, correo])
+  @@unique([tenantId, empleadoId])
+  @@index([tenantId, rol, activa])
+  @@map("cuentas_usuario")
+}
+
+model HabilidadEmpleado {
+  tenantId  String @map("tenant_id")
+  empleadoId String @map("empleado_id")
+  servicioId String @map("servicio_id")
+
+  empleado Empleado @relation(fields: [tenantId, empleadoId], references: [tenantId, id], onDelete: Cascade)
+  servicio Servicio @relation(fields: [tenantId, servicioId], references: [tenantId, id], onDelete: Cascade)
+
+  @@id([tenantId, empleadoId, servicioId])
+  @@index([tenantId, servicioId])
+  @@map("habilidades_empleado")
+}
+
+model Cliente {
+  id              String    @id @default(cuid())
+  tenantId        String    @map("tenant_id")
+  nombre          String
+  paisTelefono    String    @default("CR") @map("pais_telefono")
+  telefono        String
+  correo          String
+  bloqueadoHasta  DateTime? @map("bloqueado_hasta")
+  creadoEn        DateTime  @default(now()) @map("creado_en")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  citas  Cita[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, telefono])
+  @@index([tenantId, correo])
+  @@map("clientes")
+}
+
+model HorarioLaboral {
+  id          String   @id @default(cuid())
+  tenantId    String   @map("tenant_id")
+  empleadoId  String   @map("empleado_id")
+  diaSemana   Int      @map("dia_semana")
+  horaInicio  DateTime @db.Time(0) @map("hora_inicio")
+  horaFin     DateTime @db.Time(0) @map("hora_fin")
+  activo      Boolean  @default(true)
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  empleado Empleado @relation(fields: [tenantId, empleadoId], references: [tenantId, id], onDelete: Cascade)
+
+  @@unique([tenantId, empleadoId, diaSemana, horaInicio])
+  @@index([tenantId, empleadoId, diaSemana])
+  @@map("horarios_laborales")
+}
+
+model PausaLaboral {
+  id          String   @id @default(cuid())
+  tenantId    String   @map("tenant_id")
+  empleadoId  String   @map("empleado_id")
+  diaSemana   Int      @map("dia_semana")
+  horaInicio  DateTime @db.Time(0) @map("hora_inicio")
+  horaFin     DateTime @db.Time(0) @map("hora_fin")
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  empleado Empleado @relation(fields: [tenantId, empleadoId], references: [tenantId, id], onDelete: Cascade)
+
+  @@index([tenantId, empleadoId, diaSemana])
+  @@map("pausas_laborales")
+}
+
+model Ausencia {
+  id          String   @id @default(cuid())
+  tenantId    String   @map("tenant_id")
+  empleadoId  String   @map("empleado_id")
+  inicio      DateTime @db.Timestamptz(3)
+  fin         DateTime @db.Timestamptz(3)
+  motivo      String
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  empleado Empleado @relation(fields: [tenantId, empleadoId], references: [tenantId, id], onDelete: Cascade)
+
+  @@index([tenantId, empleadoId, inicio, fin])
+  @@map("ausencias")
+}
+
+model Cita {
+  id          String     @id @default(cuid())
+  tenantId    String     @map("tenant_id")
+  clienteId   String     @map("cliente_id")
+  servicioId  String     @map("servicio_id")
+  empleadoId  String     @map("empleado_id")
+  inicio      DateTime   @db.Timestamptz(3)
+  fin         DateTime   @db.Timestamptz(3)
+  estado      EstadoCita @default(PENDIENTE)
+  notas       String     @default("")
+  creadoEn    DateTime   @default(now()) @map("creado_en")
+  actualizadoEn DateTime @updatedAt @map("actualizado_en")
+
+  tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  cliente      Cliente      @relation(fields: [tenantId, clienteId], references: [tenantId, id])
+  servicio     Servicio     @relation(fields: [tenantId, servicioId], references: [tenantId, id])
+  empleado     Empleado     @relation(fields: [tenantId, empleadoId], references: [tenantId, id])
+  cancelacion  Cancelacion?
+  calificacion Calificacion?
+
+  @@unique([tenantId, id])
+  @@index([tenantId, inicio, estado])
+  @@index([tenantId, empleadoId, inicio, fin])
+  @@index([tenantId, clienteId, inicio])
+  @@map("citas")
+}
+
+model Cancelacion {
+  id        String            @id @default(cuid())
+  tenantId  String            @map("tenant_id")
+  citaId    String            @unique @map("cita_id")
+  momento   DateTime          @default(now()) @db.Timestamptz(3)
+  motivo    String
+  actor     ActorCancelacion
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  cita   Cita   @relation(fields: [tenantId, citaId], references: [tenantId, id], onDelete: Cascade)
+
+  @@unique([tenantId, citaId])
+  @@index([tenantId, momento, actor])
+  @@map("cancelaciones")
+}
+
+model Calificacion {
+  id          String   @id @default(cuid())
+  tenantId    String   @map("tenant_id")
+  citaId      String   @unique @map("cita_id")
+  empleadoId  String   @map("empleado_id")
+  estrellas   Int
+  comentario  String   @default("")
+  creadaEn    DateTime @default(now()) @map("creada_en")
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  cita     Cita     @relation(fields: [tenantId, citaId], references: [tenantId, id], onDelete: Cascade)
+  empleado Empleado @relation(fields: [tenantId, empleadoId], references: [tenantId, id])
+
+  @@unique([tenantId, citaId])
+  @@index([tenantId, empleadoId, estrellas])
+  @@map("calificaciones")
+}
