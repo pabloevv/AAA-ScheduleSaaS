@@ -26,13 +26,11 @@
 
   html {
     scroll-behavior: smooth;
-    overflow-x: hidden;
   }
 
   body {
     @apply m-0 min-w-[320px] bg-fondo font-sans text-texto antialiased;
     font-feature-settings: "ss02" 1, "ss03" 1;
-    overflow-x: hidden;
   }
 
   button,
@@ -63,7 +61,6 @@
 }
 
 html[data-dispositivo="movil"] body {
-  overscroll-behavior-y: none;
   scroll-padding-bottom: calc(8.5rem + env(safe-area-inset-bottom));
 }
 
