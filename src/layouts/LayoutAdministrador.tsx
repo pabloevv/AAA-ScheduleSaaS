@@ -353,13 +353,17 @@ export function LayoutAdministrador() {
         <div className="mt-7">
           <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[.18em] text-slate-400">Experiencia</p>
           <button
-            onClick={() => setPersonalizar(true)}
+            onClick={() => {
+              setPersonalizar(true);
+              setMenuAbierto(false);
+            }}
             className="flex h-11 w-full items-center gap-3 rounded-xl px-3.5 text-sm font-semibold text-slate-500 transition hover:bg-slate-50 hover:text-slate-900"
           >
             <Paintbrush className="h-[18px] w-[18px]" /> Personalizar marca
           </button>
           <NavLink
             to="/reservar"
+            onClick={() => setMenuAbierto(false)}
             className="mt-1 flex h-11 items-center gap-3 rounded-xl px-3.5 text-sm font-semibold text-slate-500 transition hover:bg-slate-50 hover:text-slate-900"
           >
             <Sparkles className="h-[18px] w-[18px]" /> Portal de reservas
@@ -379,7 +383,7 @@ export function LayoutAdministrador() {
 
       <div className={cn("min-w-0", esEscritorio && "pl-[252px]")}>
         <header className={cn("sticky top-0 z-20 flex items-center border-b border-slate-100/70 bg-[#F8F8FC]/85 backdrop-blur-2xl", esMovil ? "h-[68px] px-4" : "h-[82px] px-7 lg:px-9")}>
-          {esTableta && <button className="mr-3 rounded-xl border border-slate-200 bg-white p-2.5 text-slate-600" onClick={() => setMenuAbierto(true)}>
+          {!esEscritorio && <button className="mr-3 rounded-xl border border-slate-200 bg-white p-2.5 text-slate-600" onClick={() => setMenuAbierto(true)}>
             <Menu className="h-5 w-5" />
           </button>}
           {esMovil && <div className="mr-3"><Marca compacta /></div>}
