@@ -208,6 +208,10 @@ aplicacion.use((error: unknown, _solicitud: Request, respuesta: Response, _sigui
   return respuesta.status(500).json({ mensaje: "Ocurrió un error inesperado en la demo." });
 });
 
-aplicacion.listen(puerto, () => {
-  console.log(`API demo disponible en http://localhost:${puerto}`);
-});
+export { aplicacion };
+
+if (process.env.NODE_ENV !== "production" && !process.env.NETLIFY) {
+  aplicacion.listen(puerto, () => {
+    console.log(`API demo disponible en http://localhost:${puerto}`);
+  });
+}
