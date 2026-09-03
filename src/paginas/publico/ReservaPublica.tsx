@@ -42,7 +42,7 @@ import {
   telefonoEsValido,
 } from "../../lib/telefono";
 import { cn, formatoFechaCompleta, formatoFechaCorta, formatoHora, formatoMoneda } from "../../lib/utilidades";
-import type { Cita, FranjaDisponible, Servicio } from "../../types";
+import type { Cita, FranjaDisponible, Servicio, Empleado } from "../../types";
 
 const iconosServicio = {
   tijeras: Scissors,
@@ -231,6 +231,7 @@ export function ReservaPublica() {
   const cargar = useCallback(() => api.obtenerConfiguracion(), []);
   const { datos, cargando, error, recargar } = useCarga(cargar);
   const [paso, setPaso] = useState(1);
+  const [paginaServicios, setPaginaServicios] = useState(0);
   const [servicio, setServicio] = useState<Servicio | null>(null);
   const [empleadoId, setEmpleadoId] = useState<string | undefined>();
   const [fecha, setFecha] = useState<Date>(() => {
@@ -274,7 +275,12 @@ export function ReservaPublica() {
   if (cargando) return <div className="min-h-screen bg-white"><CargandoPagina texto="Abriendo la agenda de Nébula…" /></div>;
   if (error || !datos) return <div className="min-h-screen bg-white"><ErrorPagina mensaje={error} reintentar={recargar} /></div>;
 
-  const empleadosServicio = servicio ? datos.empleados.filter((empleado) => empleado.servicioIds.includes(servicio.id)) : [];
+  const serviciosBorrador = localStorage.getItem("nebula:servicios");
+  const empleadosBorrador = localStorage.getItem("nebula:empleados");
+  const serviciosTotales = serviciosBorrador ? JSON.parse(serviciosBorrador) as Servicio[] : datos.servicios;
+  const empleadosTotales = empleadosBorrador ? JSON.parse(empleadosBorrador) as Empleado[] : datos.empleados;
+  
+  const empleadosServicio = servicio ? empleadosTotales.filter((empleado) => empleado.servicioIds.includes(servicio.id)) : [];
 
   const avanzarServicio = (seleccion: Servicio) => {
     setServicio(seleccion);
@@ -368,12 +374,12 @@ export function ReservaPublica() {
 
               {paso === 1 && (
                 <section>
-                  <p className="text-xs font-bold uppercase tracking-[.18em] text-primario">Comencemos</p>
-                  <h2 className={cn("mt-2 tracking-[-.025em]", esMovil ? "font-editorial text-[34px] leading-[1.05]" : "font-display text-4xl font-extrabold")}>¿Qué te gustaría reservar?</h2>
-                  <p className="mt-3 text-sm text-muted-foreground">Selecciona el servicio ideal para ti.</p>
+                  <p className="text-xs font-bold uppercase tracking-[.18em] text-primario">{marca.paso1Etiqueta}</p>
+                  <h2 className={cn("mt-2 tracking-[-.025em]", esMovil ? "font-editorial text-[34px] leading-[1.05]" : "font-display text-4xl font-extrabold")}>{marca.paso1Titulo}</h2>
+                  <p className="mt-3 text-sm text-muted-foreground">{marca.paso1Descripcion}</p>
                   <div className={cn("grid", esMovil ? "mt-6 gap-2.5" : "mt-8 gap-3 sm:grid-cols-2")}>
-                    {datos.servicios.map((elemento) => {
-                      const Icono = iconosServicio[elemento.icono];
+                    {serviciosTotales.slice(paginaServicios * 4, (paginaServicios + 1) * 4).map((elemento) => {
+                      const Icono = iconosServicio[elemento.icono as keyof typeof iconosServicio] || iconosServicio["tijeras"];
                       if (esMovil) return (
                         <button key={elemento.id} onClick={() => avanzarServicio(elemento)} className="group grid min-h-[92px] grid-cols-[48px_1fr_auto] items-center gap-3 rounded-[1.45rem] border border-slate-100 bg-white p-3.5 text-left shadow-movil transition active:scale-[.985]">
                           <div className="flex h-12 w-12 items-center justify-center rounded-2xl" style={{ backgroundColor: `${elemento.color}18`, color: elemento.color }}><Icono className="h-5 w-5" /></div>
@@ -397,6 +403,29 @@ export function ReservaPublica() {
                       );
                     })}
                   </div>
+                  {serviciosTotales.length > 4 && (
+                    <div className="mt-6 flex items-center justify-center gap-4">
+                      <Button
+                        variante="fantasma"
+                        tamano="pequeno"
+                        disabled={paginaServicios === 0}
+                        onClick={() => setPaginaServicios(p => p - 1)}
+                      >
+                        <ChevronLeft className="h-4 w-4" /> Anterior
+                      </Button>
+                      <span className="text-[11px] font-bold text-slate-500">
+                        {paginaServicios + 1} / {Math.ceil(serviciosTotales.length / 4)}
+                      </span>
+                      <Button
+                        variante="fantasma"
+                        tamano="pequeno"
+                        disabled={(paginaServicios + 1) * 4 >= serviciosTotales.length}
+                        onClick={() => setPaginaServicios(p => p + 1)}
+                      >
+                        Siguiente <ChevronRight className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  )}
                 </section>
               )}
 

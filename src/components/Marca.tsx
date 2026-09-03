@@ -1,7 +1,6 @@
 import { Sparkles } from "lucide-react";
 import { cn } from "../lib/utilidades";
 import { useMarca } from "../contextos/MarcaContexto";
-import { IconoMarca } from "./IconoMarca";
 import { EmblemaMarca } from "./EmblemaMarca";
 
 export function Marca({ compacta = false, invertida = false }: { compacta?: boolean; invertida?: boolean }) {

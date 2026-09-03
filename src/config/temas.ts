@@ -24,6 +24,9 @@ export interface MarcaPersonalizada {
   descripcion: string;
   direccion: string;
   telefono: string;
+  paso1Etiqueta: string;
+  paso1Titulo: string;
+  paso1Descripcion: string;
 }
 
 export interface TemaPredefinido {
@@ -58,6 +61,9 @@ export const TEMAS_PREDEFINIDOS: TemaPredefinido[] = [
       lemaPrincipal: "Tu momento.",
       lemaDestacado: "A tu manera.",
       descripcion: "Precisión, estilo y una experiencia reservada para ti.",
+      paso1Etiqueta: "Comencemos",
+      paso1Titulo: "¿Qué te gustaría reservar?",
+      paso1Descripcion: "Selecciona el servicio ideal para ti.",
     },
   },
   {
@@ -83,6 +89,9 @@ export const TEMAS_PREDEFINIDOS: TemaPredefinido[] = [
       lemaPrincipal: "Respira profundo.",
       lemaDestacado: "Este momento es tuyo.",
       descripcion: "Reserva una pausa diseñada para devolverte el equilibrio.",
+      paso1Etiqueta: "Comencemos",
+      paso1Titulo: "¿Qué te gustaría reservar?",
+      paso1Descripcion: "Selecciona el servicio ideal para ti.",
     },
   },
   {
@@ -108,6 +117,9 @@ export const TEMAS_PREDEFINIDOS: TemaPredefinido[] = [
       lemaPrincipal: "Impecable.",
       lemaDestacado: "Sin esperar de más.",
       descripcion: "Elige el servicio y deja tu vehículo en manos expertas.",
+      paso1Etiqueta: "Comencemos",
+      paso1Titulo: "¿Qué te gustaría reservar?",
+      paso1Descripcion: "Selecciona el servicio ideal para ti.",
     },
   },
   {
@@ -133,6 +145,9 @@ export const TEMAS_PREDEFINIDOS: TemaPredefinido[] = [
       lemaPrincipal: "Tu esencia.",
       lemaDestacado: "En su mejor versión.",
       descripcion: "Encuentra el servicio y el momento perfectos para ti.",
+      paso1Etiqueta: "Comencemos",
+      paso1Titulo: "¿Qué te gustaría reservar?",
+      paso1Descripcion: "Selecciona el servicio ideal para ti.",
     },
   },
 ];

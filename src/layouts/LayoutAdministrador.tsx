@@ -13,14 +13,17 @@ import {
   Paintbrush,
   Phone,
   Sparkles,
+  Trash2,
   Upload,
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { EmblemaMarca } from "../components/EmblemaMarca";
 import { IconoMarca } from "../components/IconoMarca";
 import { Marca } from "../components/Marca";
 import { Button } from "../components/ui/button";
+import { EditorServiciosBeta } from "./EditorServiciosBeta";
 import {
   Dialog,
   DialogContent,
@@ -74,6 +77,7 @@ function PersonalizarMarca({ abierto, cerrar }: { abierto: boolean; cerrar: () =
       ...tema.valores,
       nombre: actual.nombre,
       logo: actual.logo,
+      logoImagen: actual.logoImagen,
       direccion: actual.direccion,
       telefono: actual.telefono,
     }));
@@ -94,6 +98,21 @@ function PersonalizarMarca({ abierto, cerrar }: { abierto: boolean; cerrar: () =
     lector.readAsDataURL(archivo);
   };
 
+  const subirLogo = (archivo?: File) => {
+    if (!archivo) return;
+    if (!archivo.type.startsWith("image/")) {
+      notificar("Selecciona un archivo de imagen válido (PNG, JPG o WebP).", "error");
+      return;
+    }
+    if (archivo.size > 2_000_000) {
+      notificar("El logotipo debe pesar menos de 2 MB.", "error");
+      return;
+    }
+    const lector = new FileReader();
+    lector.onload = () => setBorrador((actual) => ({ ...actual, logoImagen: String(lector.result), temaId: "personalizado" }));
+    lector.readAsDataURL(archivo);
+  };
+
   return (
     <Dialog open={abierto} onOpenChange={(estado) => !estado && cerrar()}>
       <DialogContent className="max-w-3xl p-0">
@@ -106,10 +125,11 @@ function PersonalizarMarca({ abierto, cerrar }: { abierto: boolean; cerrar: () =
           </div>
         </DialogHeader>
         <Tabs defaultValue="estilos" className="px-6">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-5">
             <TabsTrigger className="px-1 text-[9px] sm:px-3 sm:text-xs" value="estilos">Estilos</TabsTrigger>
             <TabsTrigger className="px-1 text-[9px] sm:px-3 sm:text-xs" value="marca">Marca</TabsTrigger>
             <TabsTrigger className="px-1 text-[9px] sm:px-3 sm:text-xs" value="portada">Portada</TabsTrigger>
+            <TabsTrigger className="px-1 text-[9px] sm:px-3 sm:text-xs" value="servicios">Servicios</TabsTrigger>
             <TabsTrigger className="px-1 text-[9px] sm:px-3 sm:text-xs" value="contacto">Contacto</TabsTrigger>
           </TabsList>
 
@@ -139,9 +159,7 @@ function PersonalizarMarca({ abierto, cerrar }: { abierto: boolean; cerrar: () =
           <TabsContent value="marca">
             <div className="grid gap-5 sm:grid-cols-[190px_1fr]">
               <div className="flex min-h-44 flex-col items-center justify-center rounded-3xl p-5 text-center" style={{ backgroundColor: borrador.colorFondo }}>
-                <div className="flex h-16 w-16 items-center justify-center text-white shadow-lg" style={{ backgroundColor: borrador.color, borderRadius: borrador.radioMarca }}>
-                  {borrador.icono === "iniciales" ? <span className="text-lg font-extrabold">{borrador.logo.slice(0, 2).toUpperCase()}</span> : <IconoMarca icono={borrador.icono} className="h-7 w-7" />}
-                </div>
+                <EmblemaMarca marca={borrador} className="h-16 w-16" iconoClassName="h-7 w-7 text-lg" />
                 <p className="mt-4 text-sm font-extrabold">{borrador.nombre || "Tu negocio"}</p>
                 <p className="mt-1 text-[10px] text-slate-500">{borrador.tipoNegocio}</p>
               </div>
@@ -162,6 +180,52 @@ function PersonalizarMarca({ abierto, cerrar }: { abierto: boolean; cerrar: () =
                   </button>
                 ))}
               </div>
+            </div>
+            <div className="mt-5 rounded-2xl border border-dashed border-slate-200 p-4">
+              <p className="mb-3 text-xs font-bold">Logotipo personalizado</p>
+              {borrador.logoImagen ? (
+                <div className="flex items-center gap-4">
+                  <div
+                    className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden"
+                    style={{
+                      backgroundColor: borrador.mostrarFondoLogo ? borrador.colorFondoLogo : "transparent",
+                      borderRadius: `min(${borrador.radioMarca}px, 16px)`,
+                      backgroundImage: !borrador.mostrarFondoLogo ? "repeating-conic-gradient(#e2e2e2 0% 25%, transparent 0% 50%)" : undefined,
+                      backgroundSize: !borrador.mostrarFondoLogo ? "12px 12px" : undefined,
+                    }}
+                  >
+                    <img src={borrador.logoImagen} alt="Logo" className="h-[82%] w-[82%] object-contain" />
+                  </div>
+                  <div className="flex-1 space-y-2">
+                    <p className="text-[10px] font-bold text-emerald-600">✓ Imagen cargada</p>
+                    <Button variante="peligro" tamano="pequeno" onClick={() => setBorrador({ ...borrador, logoImagen: "", temaId: "personalizado" })}>
+                      <Trash2 className="h-3.5 w-3.5" /> Eliminar
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center gap-3 rounded-xl bg-slate-50 py-6">
+                  <Upload className="h-6 w-6 text-slate-300" />
+                  <p className="text-[11px] text-slate-400">PNG, JPG o WebP · máx. 2 MB</p>
+                  <input id="subir-logo" type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(evento) => subirLogo(evento.target.files?.[0])} />
+                  <Button variante="contorno" tamano="pequeno" asChild>
+                    <label htmlFor="subir-logo" className="cursor-pointer"><Upload className="h-3.5 w-3.5" /> Subir logotipo</label>
+                  </Button>
+                </div>
+              )}
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <div className="flex items-center gap-2 text-[10px] font-bold text-slate-500">
+                  <Switch checked={borrador.mostrarFondoLogo} onCheckedChange={(mostrarFondoLogo) => setBorrador({ ...borrador, mostrarFondoLogo, temaId: "personalizado" })} />
+                  Fondo del logo
+                </div>
+                {borrador.mostrarFondoLogo && (
+                  <label className="flex items-center gap-2 text-[10px] font-bold text-slate-500">
+                    <input type="color" className="h-7 w-7 cursor-pointer rounded-md border-0 bg-transparent p-0" value={borrador.colorFondoLogo} onChange={(evento) => setBorrador({ ...borrador, colorFondoLogo: evento.target.value, temaId: "personalizado" })} />
+                    <span className="font-mono uppercase">{borrador.colorFondoLogo}</span>
+                  </label>
+                )}
+              </div>
+              <p className="mt-2 text-[9px] text-slate-400">La imagen reemplaza al icono en cabecera y portada. Desactívala eliminándola para volver al icono.</p>
             </div>
             <div className="mt-5 grid gap-3 sm:grid-cols-3">
               {[
@@ -197,6 +261,19 @@ function PersonalizarMarca({ abierto, cerrar }: { abierto: boolean; cerrar: () =
               <div><p className="mb-2 text-xs font-bold">Posición</p><div className="flex rounded-xl bg-slate-100 p-1">{(["izquierda", "centro", "derecha"] as const).map((posicion) => <button key={posicion} onClick={() => setBorrador({ ...borrador, posicionFondo: posicion, temaId: "personalizado" })} className={cn("rounded-lg px-2.5 py-2 text-[9px] font-bold capitalize", borrador.posicionFondo === posicion && "bg-white shadow-sm")}>{posicion}</button>)}</div></div>
             </div>
             <p className="mt-3 flex items-center gap-2 text-[10px] text-slate-400"><ImageIcon className="h-3.5 w-3.5" /> PNG, JPG o WebP. Máximo 1.5 MB en esta demo.</p>
+          </TabsContent>
+
+          <TabsContent value="servicios">
+            <div className="rounded-3xl bg-slate-50 p-5">
+              <p className="text-sm font-extrabold">Textos de la sección de servicios</p>
+              <p className="mt-1 text-[11px] text-slate-500">Personaliza cómo invitas a tus clientes a reservar.</p>
+              <div className="mt-5 space-y-4">
+                <label className="block space-y-2 text-xs font-bold">Etiqueta superior (ej. Comencemos)<Input value={borrador.paso1Etiqueta} onChange={(evento) => setBorrador({ ...borrador, paso1Etiqueta: evento.target.value, temaId: "personalizado" })} /></label>
+                <label className="block space-y-2 text-xs font-bold">Título principal<Input value={borrador.paso1Titulo} onChange={(evento) => setBorrador({ ...borrador, paso1Titulo: evento.target.value, temaId: "personalizado" })} /></label>
+                <label className="block space-y-2 text-xs font-bold">Descripción corta<Input value={borrador.paso1Descripcion} onChange={(evento) => setBorrador({ ...borrador, paso1Descripcion: evento.target.value, temaId: "personalizado" })} /></label>
+              </div>
+            </div>
+            <EditorServiciosBeta />
           </TabsContent>
 
           <TabsContent value="contacto">

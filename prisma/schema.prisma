@@ -46,6 +46,9 @@ model Tenant {
   lemaPrincipal           String?  @map("lema_principal")
   lemaDestacado           String?  @map("lema_destacado")
   descripcionPublica      String?  @map("descripcion_publica")
+  paso1Etiqueta           String?  @map("paso1_etiqueta")
+  paso1Titulo             String?  @map("paso1_titulo")
+  paso1Descripcion        String?  @map("paso1_descripcion")
   direccion               String?
   telefono                String?
   politicaCancelacionHoras Int      @default(4) @map("politica_cancelacion_horas")
